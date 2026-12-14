@@ -1,0 +1,7 @@
+export const days=['Paz','Pzt','Sal','Çar','Per','Cum','Cmt'];
+export const minutes=s=>{const [h,m]=s.split(':').map(Number);return h*60+m};
+export function dateKey(d){return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`}
+export function scheduled(device,date){const t=date.getHours()*60+date.getMinutes(), a=minutes(device.start),b=minutes(device.end),day=date.getDay();if(a===b)return false;return a<b?device.days.includes(day)&&t>=a&&t<b:(device.days.includes(day)&&t>=a)||(device.days.includes((day+6)%7)&&t<b)}
+export function decide(d,date,exceptions,sensors){if(d.fault)return [false,'Arıza simülasyonu'];if(d.mode==='manual')return [d.manual,'Manuel komut'];if(exceptions.includes(dateKey(date)))return [false,'Özel gün istisnası'];if(!scheduled(d,date))return [false,'Program dışında'];if(d.mode==='smart'){if(sensors.lux>=d.threshold)return [false,'Ortam yeterince aydınlık'];if(d.motionRequired&&!sensors.motion)return [false,'Hareket yok'];}return [true,'Çalışma koşulları uygun']}
+export const makeDevice=(id,name='Yeni bölge')=>({id,name,power:500,mode:'manual',manual:false,start:'18:00',end:'07:00',days:[0,1,2,3,4,5,6],threshold:100,motionRequired:true,fault:false});
+export function simulate(devices,date,exceptions,sensors){return Array.from({length:24},(_,h)=>{let energy=0;for(let m=0;m<60;m++){const t=new Date(date);t.setHours(h,m,0,0);for(const d of devices)if(decide(d,t,exceptions,sensors)[0])energy+=d.power/60000;}return {hour:h,energy}})}
